@@ -539,9 +539,9 @@ class VideoDownloaderTab(ctk.CTkFrame):
             
         self._update_size_label()
         
-        # Carregar Thumbnail em segundo plano
+        # Carregar Thumbnail em segundo plano (com fallback silencioso)
         if info.thumbnail:
-            self.thumbnail_label.configure(text="⏳ Carregando\nThumbnail...", font=ctk.CTkFont(size=11))
+            self.thumbnail_label.configure(text="🎬", font=ctk.CTkFont(size=24))
             
             def load_thumbnail(url):
                 try:
@@ -549,8 +549,8 @@ class VideoDownloaderTab(ctk.CTkFrame):
                     import io
                     from PIL import Image
                     
-                    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-                    with urllib.request.urlopen(req, timeout=5) as resp:
+                    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
+                    with urllib.request.urlopen(req, timeout=4) as resp:
                         data = resp.read()
                     
                     img = Image.open(io.BytesIO(data))
@@ -559,11 +559,11 @@ class VideoDownloaderTab(ctk.CTkFrame):
                     
                     self.after(0, lambda: self._set_thumbnail(ctk_img))
                 except Exception:
-                    self.after(0, lambda: self.thumbnail_label.configure(text="🖼️\nThumbnail", font=ctk.CTkFont(size=12)))
+                    self.after(0, lambda: self.thumbnail_label.configure(text="🎬\nVídeo", font=ctk.CTkFont(size=12)))
                     
             threading.Thread(target=load_thumbnail, args=(info.thumbnail,), daemon=True).start()
         else:
-            self.thumbnail_label.configure(text="🖼️\nThumbnail", font=ctk.CTkFont(size=14))
+            self.thumbnail_label.configure(text="🎬\nVídeo", font=ctk.CTkFont(size=14))
         
         # Mostrar frame de info
         self.info_frame.grid()
@@ -616,13 +616,12 @@ class VideoDownloaderTab(ctk.CTkFrame):
                 self.size_estimate_label.configure(text=f"📊 Previsão de Tamanho Estimado: {sz}")
                 return
 
-        self.size_estimate_label.configure(text="📊 Previsão de Tamanho: Calculando...")
+        self.size_estimate_label.configure(text="📊 Previsão de Tamanho: Qualidade padrão (Best)")
         
     def _fetch_error(self, error: str):
-        """Erro ao buscar info"""
+        """Erro silencioso ou leve ao buscar info"""
         self.download_btn.configure(state="normal", text="⬇️ BAIXAR VÍDEO")
-        self._log(f"❌ Erro: {error}")
-        messagebox.showerror("Erro", f"Não foi possível obter informações:\n{error}")
+        self._log(f"⚠️ Aviso de prévia: {error}")
         
     def _on_audio_only_toggle(self):
         """Toggle modo apenas áudio"""
@@ -654,9 +653,10 @@ class VideoDownloaderTab(ctk.CTkFrame):
             messagebox.showwarning("Aviso", "Pasta não existe")
             
     def _start_download(self):
-        """Inicia download"""
-        if not self.video_info:
-            messagebox.showwarning("Aviso", "Primeiro clique em 'Obter Info'")
+        """Inicia download diretamente (sem precisar de Obter Info prévio)"""
+        url = self.url_var.get().strip()
+        if not url:
+            messagebox.showwarning("Aviso", "Digite ou cole uma URL antes de baixar")
             return
             
         if self.is_downloading:
@@ -667,9 +667,9 @@ class VideoDownloaderTab(ctk.CTkFrame):
         audio_only = self.audio_only_var.get()
         quality = self.quality_var.get().split(" - ")[0]
         
-        if not audio_only:
+        if not audio_only and hasattr(self, 'available_formats'):
             selected_format = self.format_var.get()
-            for fmt in self.available_formats:
+            for fmt in getattr(self, 'available_formats', []):
                 if fmt['label'] == selected_format and not fmt.get('audio_only'):
                     format_id = fmt['format_id']
                     break
@@ -687,12 +687,13 @@ class VideoDownloaderTab(ctk.CTkFrame):
         self.speed_label.configure(text="")
         self.eta_label.configure(text="")
         
-        self._log(f"⬇️ Iniciando download: {self.video_info.title[:60]}...")
+        title_log = self.video_info.title[:60] if self.video_info else url[:60]
+        self._log(f"⬇️ Iniciando download: {title_log}...")
         
         def download():
             try:
                 result = self.downloader.download_video(
-                    self.url_var.get().strip(),
+                    url,
                     format_id=format_id,
                     audio_only=audio_only,
                     quality=quality,
