@@ -46,9 +46,13 @@ class MainApp(ctk.CTk):
         self._create_status_bar()
         
     def _setup_icon(self):
-        """Configura ícone da janela"""
+        """Configura ícone padrão da janela e barra de tarefas"""
         try:
-            icon_path = Path(__file__).parent / "assets" / "icon.ico"
+            base_dir = getattr(sys, '_MEIPASS', Path(__file__).parent)
+            icon_path = Path(base_dir) / "assets" / "icon.ico"
+            if not icon_path.exists():
+                icon_path = Path(__file__).parent / "assets" / "icon.ico"
+                
             if icon_path.exists():
                 self.iconbitmap(str(icon_path))
         except Exception:
