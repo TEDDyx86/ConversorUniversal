@@ -35,35 +35,10 @@ O **Conversor Universal** é uma aplicação desktop completa para Windows que p
 
 ### Método 1: Executável Pronto (Recomendado)
 1. Vá até a seção [Releases](../../releases) do repositório.
-2. Baixe o arquivo **`ConversorUniversal-Setup-v2.0.exe`** ou **`ConversorUniversal.exe`**.
-3. Dê um duplo clique para instalar ou executar diretamente!
+2. Baixe o arquivo  **`ConversorUniversal.exe`**.
+3. Dê um duplo clique para executar diretamente!
 
 ---
-
-## 💻 Desenvolvimento / Rodando a partir do Código Fonte
-
-Se você deseja modificar o código fonte ou executar via terminal:
-
-1. Clone o repositório:
-   ```bash
-   git clone https://github.com/SEU_USUARIO/Conversor.git
-   cd Conversor
-   ```
-
-2. Instale as dependências:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. Execute a aplicação:
-   ```bash
-   python app.py
-   ```
-
-4. Para gerar o executável (`.exe`) via PyInstaller:
-   ```bash
-   python -m PyInstaller --noconfirm --onefile --windowed --name "ConversorUniversal" --collect-all customtkinter --collect-all yt_dlp app.py
-   ```
 
 ---
 
