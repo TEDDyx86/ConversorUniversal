@@ -1,0 +1,11 @@
+# PyInstaller & Build
+build/
+dist/
+dist_installer/
+*.spec
+__pycache__/
+*.pyc
+
+# Logs & Temp
+*.log
+nul
