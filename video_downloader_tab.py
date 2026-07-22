@@ -128,27 +128,17 @@ class VideoDownloaderTab(ctk.CTkFrame):
             height=40,
             font=ctk.CTkFont(size=13)
         )
-        self.url_entry.grid(row=1, column=0, columnspan=2, sticky="ew", padx=15, pady=(0, 10))
-        self.url_entry.bind("<Return>", lambda e: self._fetch_info())
+        self.url_entry.grid(row=1, column=0, columnspan=3, sticky="ew", padx=15, pady=(0, 10))
+        self.url_entry.bind("<Return>", lambda e: self._start_download())
+        self.url_var.trace_add("write", self._on_url_change)
         
         ctk.CTkButton(
             url_frame,
-            text="🔍 Obter Info",
-            command=self._fetch_info,
-            height=40,
-            width=120,
-            font=ctk.CTkFont(size=13, weight="bold"),
-            fg_color="#3A7EBF",
-            hover_color="#2E6DA4"
-        ).grid(row=1, column=2, padx=(0, 15), pady=(0, 10))
-        
-        ctk.CTkButton(
-            url_frame,
-            text="📋 Colar",
+            text="📋 Colar Link",
             command=self._paste_url,
             height=40,
-            width=80,
-            font=ctk.CTkFont(size=12)
+            width=100,
+            font=ctk.CTkFont(size=12, weight="bold")
         ).grid(row=1, column=3, padx=(0, 15), pady=(0, 10))
         
         # --- Video Info Display ---
@@ -415,31 +405,39 @@ class VideoDownloaderTab(ctk.CTkFrame):
         ).grid(row=4, column=0, sticky="ew", padx=10, pady=(0, 10))
         
     def _paste_url(self):
-        """Cola URL do clipboard"""
+        """Cola URL do clipboard e aciona prévia automática"""
         try:
             url = self.clipboard_get()
             if url:
                 self.url_var.set(url.strip())
                 self._log(f"📋 URL colada: {url[:80]}...")
-        except:
+                self._auto_fetch_info()
+        except Exception:
             pass
-            
-    def _fetch_info(self):
-        """Busca informações do vídeo"""
+
+    def _on_url_change(self, *args):
+        """Dispara auto-detecção em segundo plano com debounce"""
+        if hasattr(self, '_auto_timer') and self._auto_timer:
+            try:
+                self.after_cancel(self._auto_timer)
+            except Exception:
+                pass
+        self._auto_timer = self.after(600, self._auto_fetch_info)
+
+    def _auto_fetch_info(self):
+        """Identifica informações do vídeo silenciosamente em segundo plano"""
         url = self.url_var.get().strip()
-        if not url:
-            messagebox.showwarning("Aviso", "Digite ou cole uma URL")
+        if not (url.startswith("http://") or url.startswith("https://")):
             return
             
-        self._log(f"🔍 Buscando informações: {url}")
-        self.download_btn.configure(state="disabled", text="⏳ Carregando...")
+        self._log(f"🔍 Identificando link em segundo plano...")
         
         def fetch():
             try:
                 info = self.downloader.get_video_info(url)
                 self.after(0, lambda: self._show_video_info(info))
             except Exception as e:
-                self.after(0, lambda: self._fetch_error(str(e)))
+                self.after(0, lambda: self._log("ℹ️ Link pronto para download direto"))
                 
         threading.Thread(target=fetch, daemon=True).start()
         
