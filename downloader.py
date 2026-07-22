@@ -101,10 +101,12 @@ class VideoDownloader:
             self.progress_callback(progress)
             
     def _clean_url(self, url: str) -> str:
-        """Limpa e normaliza URLs para evitar falhas de parâmetros"""
+        """Limpa e normaliza URLs para evitar falhas de parâmetros e sufixos"""
         url = url.strip()
         if "twitter.com" in url or "x.com" in url:
             url = url.split("?")[0]
+            import re
+            url = re.sub(r'/(video|photo)/\d+$', '', url)
         return url
 
     def get_video_info(self, url: str) -> VideoInfo:
@@ -114,6 +116,7 @@ class VideoDownloader:
             'quiet': True,
             'no_warnings': True,
             'extract_flat': False,
+            'windowsfilenames': True,
             'http_headers': {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
                 'Accept-Language': 'en-US,en;q=0.9',
@@ -123,50 +126,50 @@ class VideoDownloader:
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(url, download=False)
-        except yt_dlp.utils.DownloadError as e:
+        except Exception as e:
             err = str(e)
             if "No video could be found" in err:
                 raise Exception("Nenhum vídeo foi encontrado neste post do Twitter/X (o post pode conter apenas imagem/texto ou ser de conta privada).")
             raise Exception(err)
             
-            # Se for playlist, pegar primeiro vídeo
-            if 'entries' in info:
-                info = info['entries'][0]
-                
-            formats = []
-            for f in info.get('formats', []):
-                if f.get('vcodec') != 'none' or f.get('acodec') != 'none':
-                    formats.append({
-                        'format_id': f.get('format_id'),
-                        'ext': f.get('ext'),
-                        'resolution': f.get('resolution'),
-                        'vcodec': f.get('vcodec'),
-                        'acodec': f.get('acodec'),
-                        'height': f.get('height'),
-                        'width': f.get('width'),
-                        'fps': f.get('fps'),
-                        'tbr': f.get('tbr'),
-                        'vbr': f.get('vbr'),
-                        'abr': f.get('abr'),
-                        'filesize': f.get('filesize'),
-                        'filesize_approx': f.get('filesize_approx'),
-                        'format_note': f.get('format_note'),
-                        'protocol': f.get('protocol'),
-                    })
-                    
-            return VideoInfo(
-                id=info.get('id', ''),
-                title=info.get('title', 'Sem título'),
-                uploader=info.get('uploader', 'Desconhecido'),
-                duration=info.get('duration', 0),
-                view_count=info.get('view_count', 0),
-                thumbnail=info.get('thumbnail', ''),
-                formats=formats,
-                description=info.get('description', ''),
-                upload_date=info.get('upload_date', ''),
-                webpage_url=info.get('webpage_url', url)
-            )
+        # Se for playlist, pegar primeiro vídeo
+        if 'entries' in info:
+            info = info['entries'][0]
             
+        formats = []
+        for f in info.get('formats', []):
+            if f.get('vcodec') != 'none' or f.get('acodec') != 'none':
+                formats.append({
+                    'format_id': f.get('format_id'),
+                    'ext': f.get('ext'),
+                    'resolution': f.get('resolution'),
+                    'vcodec': f.get('vcodec'),
+                    'acodec': f.get('acodec'),
+                    'height': f.get('height'),
+                    'width': f.get('width'),
+                    'fps': f.get('fps'),
+                    'tbr': f.get('tbr'),
+                    'vbr': f.get('vbr'),
+                    'abr': f.get('abr'),
+                    'filesize': f.get('filesize'),
+                    'filesize_approx': f.get('filesize_approx'),
+                    'format_note': f.get('format_note'),
+                    'protocol': f.get('protocol'),
+                })
+                
+        return VideoInfo(
+            id=info.get('id', ''),
+            title=info.get('title', 'Sem título'),
+            uploader=info.get('uploader', 'Desconhecido'),
+            duration=info.get('duration', 0),
+            view_count=info.get('view_count', 0),
+            thumbnail=info.get('thumbnail', ''),
+            formats=formats,
+            description=info.get('description', ''),
+            upload_date=info.get('upload_date', ''),
+            webpage_url=info.get('webpage_url', url)
+        )
+        
     def download_video(
         self,
         url: str,
@@ -233,6 +236,7 @@ class VideoDownloader:
         ydl_opts = {
             'format': format_selector,
             'outtmpl': outtmpl,
+            'windowsfilenames': True,
             'progress_hooks': [self._progress_hook],
             'quiet': True,
             'no_warnings': True,
