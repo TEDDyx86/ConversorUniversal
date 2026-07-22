@@ -100,16 +100,34 @@ class VideoDownloader:
             )
             self.progress_callback(progress)
             
+    def _clean_url(self, url: str) -> str:
+        """Limpa e normaliza URLs para evitar falhas de parâmetros"""
+        url = url.strip()
+        if "twitter.com" in url or "x.com" in url:
+            url = url.split("?")[0]
+        return url
+
     def get_video_info(self, url: str) -> VideoInfo:
         """Obtém informações do vídeo sem baixar"""
+        url = self._clean_url(url)
         ydl_opts = {
             'quiet': True,
             'no_warnings': True,
             'extract_flat': False,
+            'http_headers': {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
+                'Accept-Language': 'en-US,en;q=0.9',
+            }
         }
         
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+        except yt_dlp.utils.DownloadError as e:
+            err = str(e)
+            if "No video could be found" in err:
+                raise Exception("Nenhum vídeo foi encontrado neste post do Twitter/X (o post pode conter apenas imagem/texto ou ser de conta privada).")
+            raise Exception(err)
             
             # Se for playlist, pegar primeiro vídeo
             if 'entries' in info:
@@ -159,6 +177,7 @@ class VideoDownloader:
     ) -> Dict[str, Any]:
         """Baixa um único vídeo"""
         self._reset_cancel()
+        url = self._clean_url(url)
         
         # Verificar presença do FFmpeg
         import shutil
@@ -220,6 +239,10 @@ class VideoDownloader:
             'postprocessors': postprocessors,
             'ignoreerrors': False,
             'noplaylist': True,
+            'http_headers': {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36',
+                'Accept-Language': 'en-US,en;q=0.9',
+            }
         }
         if has_ffmpeg:
             ydl_opts['merge_output_format'] = ext
